@@ -10,7 +10,13 @@ class Tenant(models.Model):
     full_name = models.CharField(max_length=255)
     phone = models.CharField(max_length=20)
     email = models.EmailField(blank=True, null=True)
-    rate = models.DecimalField(max_digits=3, decimal_places=1, default=5.0)
+    rate = models.DecimalField(
+        max_digits=3,
+        decimal_places=1,
+        default=5.0,
+        editable=False,  # auto-calculated from reviews; not user-editable
+        help_text="Average rating from reviews; defaults to 5.0 when no reviews",
+    )
     address = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=TenantStatus.choices, default=TenantStatus.INACTIVE)

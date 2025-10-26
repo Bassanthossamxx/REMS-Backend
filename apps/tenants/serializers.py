@@ -40,6 +40,8 @@ class TenantListSerializer(serializers.ModelSerializer):
             "status",  # tenant lifecycle status
             "rent_info",  # nearest/current rent
         ]
+        # Ensure API clients cannot set rate directly
+        read_only_fields = ["id", "rate"]
 
     def get_rent_info(self, obj):
         """Return the nearest rent to today for this tenant as a serialized dict.
