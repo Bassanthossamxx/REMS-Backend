@@ -9,6 +9,7 @@ from apps.payments.models import OccasionalPayments, OwnerPayment
 from apps.payments.serializers import (
     OccasionalPaymentSerializer,
     OccasionalPaymentWithSummarySerializer,
+    OccasionalPaymentWithUnitSummarySerializer,
     OwnerPaymentCreateSerializer,
     OwnerPaymentSummarySerializer,
     UnitPaymentSummarySerializer,
@@ -26,7 +27,7 @@ class UnitPaymentListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         unit_id = self.kwargs.get("unit_id")
-        return OccasionalPayments.objects.select_related("unit").filter(unit_id=unit_id)
+        return OccasionalPayments.objects.select_related("unit", "unit__owner").filter(unit_id=unit_id)
 
     def perform_create(self, serializer):
         unit_id = self.kwargs.get("unit_id")
@@ -46,7 +47,17 @@ class UnitPaymentDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         unit_id = self.kwargs.get("unit_id")
-        return OccasionalPayments.objects.select_related("unit").filter(unit_id=unit_id)
+        return OccasionalPayments.objects.select_related("unit", "unit__owner").filter(unit_id=unit_id)
+
+
+# --- All occasional payments across units ---
+class OccasionalPaymentAllListView(generics.ListAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = OccasionalPaymentWithUnitSummarySerializer
+
+    def get_queryset(self):
+        # Order by id ascending, as documented for CRUD lists
+        return OccasionalPayments.objects.select_related("unit", "unit__owner").all().order_by("id")
 
 
 # --- Analytics Endpoints ---

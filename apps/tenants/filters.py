@@ -8,15 +8,12 @@ from apps.tenants.models import Tenant
 
 class TenantFilter(filters.FilterSet):
     full_name = filters.CharFilter(lookup_expr="icontains")
-    email = filters.CharFilter(lookup_expr="icontains")
-    phone = filters.CharFilter(lookup_expr="icontains")
-    address = filters.CharFilter(lookup_expr="icontains")
     search = filters.CharFilter(method="filter_search")
     status = filters.CharFilter(method="filter_status")
 
     class Meta:
         model = Tenant
-        fields = ["full_name", "email", "phone", "address", "search", "status"]
+        fields = ["full_name", "search", "status"]
 
     def filter_search(self, queryset, name, value):
         return queryset.filter(Q(full_name__icontains=value) | Q(rents__unit__name__icontains=value)).distinct()

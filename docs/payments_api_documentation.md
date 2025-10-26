@@ -96,12 +96,13 @@ List response wrapper shape:
 
 | Method | Path                                 | Description                                       | Auth | Pagination |
 |--------|--------------------------------------|---------------------------------------------------|------|------------|
-| GET    | /payments/{unit_id}/                 | List occasional payments for a unit               | Yes  | Yes        |
-| POST   | /payments/{unit_id}/                 | Create an occasional payment for a unit           | Yes  | No         |
-| GET    | /payments/{unit_id}/{id}/            | Retrieve a specific occasional payment            | Yes  | No         |
-| PUT    | /payments/{unit_id}/{id}/            | Full update an occasional payment                 | Yes  | No         |
-| PATCH  | /payments/{unit_id}/{id}/            | Partial update an occasional payment              | Yes  | No         |
-| DELETE | /payments/{unit_id}/{id}/            | Delete an occasional payment                      | Yes  | No         |
+| GET    | /occasional/payments/unit/{unit_id}/ | List occasional payments for a unit               | Yes  | Yes        |
+| POST   | /occasional/payments/unit/{unit_id}/ | Create an occasional payment for a unit           | Yes  | No         |
+| GET    | /occasional/payments/unit/{unit_id}/{id}/ | Retrieve a specific occasional payment       | Yes  | No         |
+| PUT    | /occasional/payments/unit/{unit_id}/{id}/ | Full update an occasional payment             | Yes  | No         |
+| PATCH  | /occasional/payments/unit/{unit_id}/{id}/ | Partial update an occasional payment          | Yes  | No         |
+| DELETE | /occasional/payments/unit/{unit_id}/{id}/ | Delete an occasional payment                  | Yes  | No         |
+| GET    | /occasional/payments/                | List all occasional payments (all units)          | Yes  | Yes        |
 | GET    | /all/payments/owner/{owner_id}/      | Owner analytics summary (includes payout history) | Yes  | No         |
 | POST   | /payments/owner/{owner_id}/pay/      | Record a payout to owner                          | Yes  | No         |
 | GET    | /all/payments/unit/{unit_id}/        | Unit analytics summary (this month + all time)    | Yes  | No         |
@@ -112,7 +113,7 @@ List response wrapper shape:
 ## Endpoint details
 
 ### 1) List unit payments
-- Method and path: `GET /payments/{unit_id}/`
+- Method and path: `GET /occasional/payments/unit/{unit_id}/`
 - Returns paginated occasional payments for a unit (ordered by `id` ASC).
 - Each item includes summary fields for the unit (calculated in serializer):
   - `total_occasional_payment`: sum of all payments for this unit (string)
@@ -175,8 +176,74 @@ Errors
 
 ---
 
+### 1b) List all occasional payments (all units)
+- Method and path: `GET /occasional/payments/`
+- Returns paginated occasional payments for all units (ordered by `id` ASC).
+- Each item includes summary fields for the unit and owner (calculated in serializer):
+  - `unit_id`, `unit_name`, `owner_id`, `owner_name`, `owner_percentage`
+  - `total_occasional_payment`: sum of all payments for this unit (string)
+  - `total_occasional_payment_last_month`: sum within the previous calendar month (string)
+
+Query params
+
+| Name | Type    | Required | Notes |
+|------|---------|----------|-------|
+| page | integer | No       | 1-based page index. |
+
+Response 200 example
+
+```json
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "unit_id": 10,
+      "unit_name": "Unit 10",
+      "owner_id": 3,
+      "owner_name": "Ahmed Ali",
+      "owner_percentage": "0.6000",
+      "category": "water",
+      "amount": "75.50",
+      "payment_method": "cash",
+      "payment_date": "2025-10-24",
+      "notes": "October bill",
+      "created_at": "2025-10-24T10:20:30.000000Z",
+      "updated_at": "2025-10-24T10:20:30.000000Z",
+      "total_occasional_payment": "195.50",
+      "total_occasional_payment_last_month": "0.00"
+    },
+    {
+      "id": 2,
+      "unit_id": 10,
+      "unit_name": "Unit 10",
+      "owner_id": 3,
+      "owner_name": "Ahmed Ali",
+      "owner_percentage": "0.6000",
+      "category": "maintenance",
+      "amount": "120.00",
+      "payment_method": "bank_transfer",
+      "payment_date": "2025-10-20",
+      "notes": null,
+      "created_at": "2025-10-24T10:21:10.000000Z",
+      "updated_at": "2025-10-24T10:21:10.000000Z",
+      "total_occasional_payment": "195.50",
+      "total_occasional_payment_last_month": "0.00"
+    }
+  ]
+}
+```
+
+Errors
+- 401 Unauthorized (missing/invalid token)
+- 403 Forbidden (authenticated but not admin)
+
+---
+
 ### 2) Create a payment for a unit
-- Method and path: `POST /payments/{unit_id}/`
+- Method and path: `POST /occasional/payments/unit/{unit_id}/`
 - Creates an occasional payment attached to the given unit.
 
 Path params
@@ -232,7 +299,7 @@ Errors
 ---
 
 ### 3) Retrieve a specific payment
-- Method and path: `GET /payments/{unit_id}/{id}/`
+- Method and path: `GET /occasional/payments/unit/{unit_id}/{id}/`
 - Returns a single payment record for the given unit.
 
 Path params
@@ -263,7 +330,7 @@ Errors: 400, 401, 403, 404
 ---
 
 ### 4) Update a payment (full replace)
-- Method and path: `PUT /payments/{unit_id}/{id}/`
+- Method and path: `PUT /occasional/payments/unit/{unit_id}/{id}/`
 - Replaces mutable fields of the payment.
 
 Path params
@@ -302,7 +369,7 @@ Errors: 400, 401, 403, 404
 ---
 
 ### 5) Partial update a payment
-- Method and path: `PATCH /payments/{unit_id}/{id}/`
+- Method and path: `PATCH /occasional/payments/unit/{unit_id}/{id}/`
 - Updates only the provided fields.
 
 Path params
@@ -337,7 +404,7 @@ Errors: 400, 401, 403, 404
 ---
 
 ### 6) Delete a payment
-- Method and path: `DELETE /payments/{unit_id}/{id}/`
+- Method and path: `DELETE /occasional/payments/unit/{unit_id}/{id}/`
 - Deletes the payment.
 
 Path params

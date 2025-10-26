@@ -2,6 +2,7 @@ from django.urls import path
 
 from apps.payments.views import (
     CompanyPaymentSummaryView,
+    OccasionalPaymentAllListView,
     OwnerPaymentCreateView,
     OwnerPaymentSummaryView,
     UnitPaymentDetailView,
@@ -12,14 +13,20 @@ from apps.payments.views import (
 urlpatterns = [
     # Occasional payments CRUD per unit
     path(
-        "payments/<int:unit_id>/",
+        "occasional/payments/unit/<int:unit_id>/",
         UnitPaymentListCreateView.as_view(),
         name="unit-payments-list-create",
     ),
     path(
-        "payments/<int:unit_id>/<int:pk>/",
+        "occasional/payments/unit/<int:unit_id>/<int:pk>/",
         UnitPaymentDetailView.as_view(),
         name="unit-payments-detail",
+    ),
+    # All occasional payments across units
+    path(
+        "occasional/payments/",
+        OccasionalPaymentAllListView.as_view(),
+        name="all-occasional-payments",
     ),
     # Analytics and owner payouts
     path(

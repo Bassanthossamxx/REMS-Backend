@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from apps.payments import utils as pay_utils
@@ -35,6 +37,7 @@ class OccasionalPaymentSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
         read_only_fields = ("created_at", "updated_at", "unit")
         extra_kwargs = {
             "category": {"required": True},
@@ -71,6 +74,31 @@ class OccasionalPaymentWithSummarySerializer(OccasionalPaymentSerializer):
     def get_total_occasional_payment_last_month(self, obj: OccasionalPayments):
         summary = self._get_summary(obj.unit_id)
         return f"{summary['total_occasional_payment_last_month']:.2f}"
+
+
+# New: List serializer for all occasional payments with unit and owner details
+class OccasionalPaymentWithUnitSummarySerializer(OccasionalPaymentWithSummarySerializer):
+    # unit_id available directly on model instance (FK cache), no source needed
+    unit_id = serializers.IntegerField(read_only=True)
+    unit_name = serializers.CharField(source="unit.name", read_only=True)
+
+    owner_id = serializers.IntegerField(source="unit.owner_id", read_only=True)
+    owner_name = serializers.CharField(source="unit.owner.full_name", read_only=True)
+    owner_percentage = serializers.SerializerMethodField(read_only=True)
+
+    def get_owner_percentage(self, obj: OccasionalPayments):
+        perc = obj.unit.owner_percentage or Decimal("0")  # stored as 0..100
+        frac = (Decimal(perc) / Decimal("100")).quantize(pay_utils.FOUR_PLACES)
+        return f"{frac:.4f}"
+
+    class Meta(OccasionalPaymentWithSummarySerializer.Meta):
+        fields = OccasionalPaymentWithSummarySerializer.Meta.fields + [
+            "unit_id",
+            "unit_name",
+            "owner_id",
+            "owner_name",
+            "owner_percentage",
+        ]
 
 
 # --- Owner payout tracking (create) ---
