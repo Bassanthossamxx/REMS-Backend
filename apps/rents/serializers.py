@@ -11,6 +11,7 @@ class RentSerializer(serializers.ModelSerializer):
     tenant_email = serializers.SerializerMethodField(read_only=True)
     tenant_phone = serializers.SerializerMethodField(read_only=True)
     duration = serializers.SerializerMethodField(read_only=True)
+    cover_image = serializers.SerializerMethodField()
 
     class Meta:
         model = Rent
@@ -36,6 +37,7 @@ class RentSerializer(serializers.ModelSerializer):
             "tenant_email",
             "tenant_phone",
             "duration",
+            "cover_image",
         ]
         extra_kwargs = {
             "tenant": {"required": True, "allow_null": False},
@@ -135,3 +137,7 @@ class RentSerializer(serializers.ModelSerializer):
             day_str = f"{rem} day" + ("s" if rem != 1 else "")
             return f"{month_str} {day_str}"
         return month_str
+
+    def get_cover_image(self, obj):
+        first_image = obj.unit.images.first()
+        return first_image.image.url if first_image else None

@@ -11,6 +11,7 @@ class UnitListSerializer(serializers.ModelSerializer):
     city_name = serializers.CharField(source="city.name", read_only=True)
     district_name = serializers.CharField(source="district.name", read_only=True)
     current_tenant_name = serializers.SerializerMethodField()
+    cover_image = serializers.SerializerMethodField()
 
     class Meta:
         model = Unit
@@ -26,12 +27,18 @@ class UnitListSerializer(serializers.ModelSerializer):
             "status",
             "lease_start",
             "lease_end",
+            "cover_image",
         ]
         read_only_fields = fields
 
     def get_current_tenant_name(self, obj: Unit):
         ct = getattr(obj, "current_tenant", None)
         return (ct or {}).get("name") if ct else None
+
+    def get_cover_image(self, obj: Unit):
+        # Default to the first image as the cover image
+        first_image = obj.images.first()
+        return first_image.image.url if first_image else None
 
 
 class UnitSerializer(serializers.ModelSerializer):

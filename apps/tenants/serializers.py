@@ -91,13 +91,26 @@ class TenantDetailSerializer(TenantListSerializer):
         ]
 
     def get_rents(self, obj):
-        """Return all rents for this tenant as a list of serialized dicts, newest first."""
+        """Return all rents for this tenant as a list of serialized dicts, newest first.
+        Includes the cover image of the unit.
+        """
         rents_qs = getattr(obj, "rents", None)
         if rents_qs is None:
             rents_qs = Rent.objects.filter(tenant=obj).select_related("unit", "tenant").order_by("-rent_start", "-id")
         else:
             rents_qs = rents_qs.all()
-        return RentSerializer(rents_qs, many=True).data
+        return [
+            {
+                "id": r.id,
+                "unit_name": r.unit.name,
+                "cover_image": r.unit.images.first().image.url if r.unit.images.exists() else None,
+                "rent_start": r.rent_start,
+                "rent_end": r.rent_end,
+                "total_amount": r.total_amount,
+                "payment_status": r.payment_status,
+            }
+            for r in rents_qs
+        ]
 
     def get_reviews(self, obj):
         reviews_qs = getattr(obj, "reviews", None)
