@@ -1,36 +1,130 @@
 # Tenants API Documentation
 
-This document describes the Tenants API, including listing tenants, retrieving tenant details, and managing tenant reviews.
+This document describes the Tenants domain endpoints exposed under baseurl/api/. It’s tailored for frontend integration and includes exact request bodies, response shapes, enums, pagination, and edge cases.
 
 ## Base URL
-```
-baseurl/api/
-```
+- All endpoints below are prefixed with: `baseurl/api/`
 
 ## Authentication & Permissions
-- All endpoints require authentication and `IsAdminUser` permission unless noted.
-- Include a valid JWT access token in the Authorization header: `Authorization: Bearer <token>`.
+- All endpoints require authentication and `IsAdminUser` permission.
+- Use JWT in the Authorization header: `Authorization: Bearer <access_token>`
 
-## Endpoints
+Common error codes
 
-### 1. List Tenants
-**GET** `/tenants/`
+| Code | Meaning                                      |
+|------|----------------------------------------------|
+| 401  | Unauthorized: Missing/invalid token          |
+| 403  | Forbidden: Authenticated but not admin       |
 
-Returns a paginated list of tenants with summary fields and nearest/current rent info.
+## Data types and enums (frontend notes)
+- Dates: `yyyy-mm-dd` (e.g., `2025-10-26`)
+- DateTime: ISO 8601 with timezone (e.g., `2025-10-26T10:00:00Z`)
+- Decimal fields (e.g., `total_amount`, `rate`): Returned as strings by DRF (e.g., `"12000.00"`, `"4.5"`). In reviews list, the review rate is returned as a number per implementation.
 
-#### Query parameters
-- `search`: case-insensitive search across tenant full name and related unit name (SearchFilter over `[full_name, rents__unit__name]`).
-- `status`: filter by tenant lifecycle status (`active`, `completed`, `inactive`).
-- Standard pagination: `page`, `page_size`.
+Enums
 
-#### Response item:
+| Field                              | Allowed values                                   |
+|------------------------------------|--------------------------------------------------|
+| Tenant.status (lifecycle)          | `active` · `completed` · `inactive`              |
+| Rent.payment_status                | `paid` · `pending` · `overdue`                   |
+| Rent.status (lifecycle)            | `active` · `expired` · `pending` · `canceled`    |
+| Rent.payment_method                | `cash` · `bank_transfer` · `credit_card` · `online_payment` |
+
+## Pagination
+- Default: PageNumberPagination with `page_size=20`
+- Paginated responses use: `{ count, next, previous, results }`
+
+Query params
+
+| Name      | Description                |
+|-----------|----------------------------|
+| page      | Page number                |
+| page_size | Items per page             |
+
+---
+
+## Tenants
+
+### List tenants
+`GET /tenants/`
+
+Retrieve a paginated list of tenants, each with a computed nearest/current `rent_info`.
+
+Query parameters
+
+| Name       | Description                                                                                                                                       |
+|------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| full_name  | icontains match on tenant full name                                                                                                               |
+| search     | case-insensitive search across tenant name and related unit name                                                                                  |
+| status     | rent-derived filter over a tenant’s rents. Allowed: `active` (date range includes today), `completed` (paid rent finished), `overdue` (past-due), `pending` (otherwise) |
+| page       | pagination control                                                                                                                                |
+| page_size  | pagination control                                                                                                                                |
+
+Notes
+- The item `status` field is the tenant lifecycle status (`active`|`completed`|`inactive`), recalculated on the fly.
+- `rent_info` selection algorithm: active today > next upcoming > latest past; `null` if no rents.
+
+Response (200)
+```json
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "full_name": "John Doe",
+      "email": "john.doe@example.com",
+      "phone": "1234567890",
+      "rate": "4.5",
+      "address": "123 Main St",
+      "status": "active",
+      "rent_info": {
+        "id": 10,
+        "unit": 3,
+        "tenant": 1,
+        "rent_start": "2025-01-01",
+        "rent_end": "2025-12-31",
+        "total_amount": "12000.00",
+        "payment_status": "paid",
+        "payment_method": "credit_card",
+        "payment_date": "2025-01-01T10:00:00Z",
+        "status": "active",
+        "notes": null,
+        "attachment": null,
+        "created_at": "2025-01-02T10:00:00Z",
+        "unit_name": "Unit A",
+        "unit_type": "Apartment",
+        "tenant_name": "John Doe",
+        "tenant_email": "john.doe@example.com",
+        "tenant_phone": "1234567890",
+        "duration": "12 months",
+        "cover_image": "https://example.com/unit-a.jpg"
+      }
+    }
+  ]
+}
+```
+
+Edge cases
+- `rent_info` is `null` if the tenant has no rents.
+- `cover_image` is `null` if the unit has no images.
+
+---
+
+### Retrieve tenant details
+`GET /tenants/{id}/`
+
+Returns the tenant with full rent history and reviews.
+
+Response (200)
 ```json
 {
   "id": 1,
   "full_name": "John Doe",
   "email": "john.doe@example.com",
   "phone": "1234567890",
-  "rate": 4.5,
+  "rate": "4.3",
   "address": "123 Main St",
   "status": "active",
   "rent_info": {
@@ -39,10 +133,10 @@ Returns a paginated list of tenants with summary fields and nearest/current rent
     "tenant": 1,
     "rent_start": "2025-01-01",
     "rent_end": "2025-12-31",
-    "total_amount": 12000.0,
+    "total_amount": "12000.00",
     "payment_status": "paid",
-    "payment_method": "card",
-    "payment_date": "2025-01-01",
+    "payment_method": "credit_card",
+    "payment_date": "2025-01-01T10:00:00Z",
     "status": "active",
     "notes": null,
     "attachment": null,
@@ -52,51 +146,18 @@ Returns a paginated list of tenants with summary fields and nearest/current rent
     "tenant_name": "John Doe",
     "tenant_email": "john.doe@example.com",
     "tenant_phone": "1234567890",
-    "duration": "12 months"
-  }
-}
-```
-
-**Notes:**
-- The list response does NOT include full rent history or reviews.
-
-### 2. Retrieve Tenant Details
-**GET** `/tenants/{id}/`
-
-Returns tenant details including full rent history and reviews.
-
-#### Response:
-```json
-{
-  "id": 1,
-  "full_name": "John Doe",
-  "email": "john.doe@example.com",
-  "phone": "1234567890",
-  "rate": 4.3,
-  "address": "123 Main St",
-  "status": "active",
-  "rent_info": { ... },
+    "duration": "12 months",
+    "cover_image": "https://example.com/unit-a.jpg"
+  },
   "rents": [
     {
       "id": 10,
-      "unit": 3,
-      "tenant": 1,
+      "unit_name": "Unit A",
+      "cover_image": "https://example.com/unit-a.jpg",
       "rent_start": "2025-01-01",
       "rent_end": "2025-12-31",
-      "total_amount": 12000.0,
-      "payment_status": "paid",
-      "payment_method": "card",
-      "payment_date": "2025-01-01",
-      "status": "active",
-      "notes": null,
-      "attachment": null,
-      "created_at": "2025-01-02T10:00:00Z",
-      "unit_name": "Unit A",
-      "unit_type": "Apartment",
-      "tenant_name": "John Doe",
-      "tenant_email": "john.doe@example.com",
-      "tenant_phone": "1234567890",
-      "duration": "12 months"
+      "total_amount": "12000.00",
+      "payment_status": "paid"
     }
   ],
   "reviews": [
@@ -106,131 +167,255 @@ Returns tenant details including full rent history and reviews.
 }
 ```
 
-**Notes:**
-- `reviews` items include: `comment` (string), `rate` (number), `date` (yyyy-mm-dd).
-- `rate` is the tenant average across all reviews, recalculated automatically on review create/update/delete.
+Notes
+- `rate` is the tenant average across all reviews (auto-recalculated on review create/update/delete). Default is `5.0` when no reviews.
+- `reviews[].rate` is returned as a number; `reviews[].date` is creation date (does not change on updates).
+- `rents[]` always includes `cover_image` if available, else `null`.
 
-### 3. Create Tenant
-**POST** `/tenants/`
+Errors
+- 404 Not Found: `{ "detail": "Not found." }`
 
-Create a new tenant.
+---
 
-#### Request body:
+### Create tenant
+`POST /tenants/`
+
+Request body
 ```json
 {
   "full_name": "Jane Doe",
-  "email": "jane.doe@example.com",
   "phone": "0987654321",
-  "rate": 5.0,
+  "email": "jane.doe@example.com",
   "address": "456 Elm St"
 }
 ```
 
-#### Response:
+Notes
+- `rate` is read-only and cannot be set by clients. It defaults to `"5.0"` and updates based on reviews.
+
+Response (201)
 ```json
 {
   "id": 2,
   "full_name": "Jane Doe",
   "email": "jane.doe@example.com",
   "phone": "0987654321",
-  "rate": 5.0,
+  "rate": "5.0",
   "address": "456 Elm St",
   "status": "inactive",
   "rent_info": null
 }
 ```
 
-### 4. Update Tenant
-**PUT/PATCH** `/tenants/{id}/`
-
-Update an existing tenant's details.
-
-#### Request body:
+Validation errors (400)
+- Missing `full_name` or `phone`
 ```json
 {
-    "full_name": "Jane Smith",
-    "email": "jane.smith@example.com",
-    "rate": 3.8
+  "full_name": ["This field is required."],
+  "phone": ["This field is required."]
 }
 ```
 
-#### Response:
+---
+
+### Update tenant
+`PUT/PATCH /tenants/{id}/`
+
+Request body (example PATCH)
 ```json
 {
-    "id": 2,
-    "full_name": "Jane Smith",
-    "email": "jane.smith@example.com",
-    "phone": "0987654321",
-    "rate": 3.8,
-    "address": "456 Elm St",
-    "status": "inactive",
-    "rent_info": null
+  "full_name": "Jane Smith",
+  "email": "jane.smith@example.com"
 }
 ```
 
-### 5. Delete Tenant
-**DELETE** `/tenants/{id}/`
+Notes
+- `rate` must NOT be sent (read-only).
 
-Delete a tenant by their ID.
-
-#### Response:
+Response (200)
 ```json
 {
-    "detail": "Tenant deleted successfully."
+  "id": 2,
+  "full_name": "Jane Smith",
+  "email": "jane.smith@example.com",
+  "phone": "0987654321",
+  "rate": "5.0",
+  "address": "456 Elm St",
+  "status": "inactive",
+  "rent_info": null
 }
 ```
 
-### 6. Reviews CRUD
-- All reviews endpoints are under `tenants/reviews`.
+Errors
+- 404 Not Found
+- 400 Validation error (same shape as create)
 
-**List reviews**
-- **GET** `/tenants/reviews/`
-- Optional filters: `tenant` (e.g., `/tenants/reviews/?tenant=1`)
+---
 
-**Create review**
-- **POST** `/tenants/reviews/`
+### Delete tenant
+`DELETE /tenants/{id}/`
 
-#### Request body:
+Response
+- 204 No Content (empty body)
+
+Errors
+- 404 Not Found
+
+---
+
+## Reviews
+
+### List reviews
+`GET /tenants/reviews/`
+
+Retrieves a paginated list of reviews.
+
+Query parameters
+
+| Name      | Description                                          |
+|-----------|------------------------------------------------------|
+| tenant    | Filter by tenant id (optional)                       |
+| search    | icontains over tenant full name and review comment   |
+| page      | pagination control                                   |
+| page_size | pagination control                                   |
+
+Response (200)
+```json
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "tenant": 1,
+      "comment": "Great tenant",
+      "rate": 4.5,
+      "date": "2025-10-25"
+    },
+    {
+      "id": 2,
+      "tenant": 2,
+      "comment": "Paid on time",
+      "rate": 5.0,
+      "date": "2025-10-20"
+    }
+  ]
+}
+```
+
+---
+
+### Create review
+`POST /tenants/reviews/`
+
+Request body
 ```json
 {
   "tenant": 1,
-  "comment": "lgtm",
-  "rate": 4.5
+  "comment": "Excellent tenant",
+  "rate": 5.0
 }
 ```
 
-#### Response:
+Response (201)
 ```json
 {
-  "id": 5,
+  "id": 3,
   "tenant": 1,
-  "comment": "lgtm",
+  "comment": "Excellent tenant",
+  "rate": 5.0,
+  "date": "2025-10-26"
+}
+```
+
+Validation errors (400)
+- Rate out of range
+```json
+{ "rate": ["Ensure this value is less than or equal to 5."] }
+```
+- Missing required fields
+```json
+{ "tenant": ["This field is required."], "rate": ["This field is required."] }
+```
+
+---
+
+### Retrieve review
+`GET /tenants/reviews/{id}/`
+
+Response (200)
+```json
+{
+  "id": 1,
+  "tenant": 1,
+  "comment": "Great tenant",
   "rate": 4.5,
   "date": "2025-10-25"
 }
 ```
 
-**Retrieve review**
-- **GET** `/tenants/reviews/{id}/`
-
-**Update review**
-- **PUT/PATCH** `/tenants/reviews/{id}/`
-
-**Delete review**
-- **DELETE** `/tenants/reviews/{id}/`
-
-**Behavior:**
-- When a review is created, updated, or deleted, the tenant's average rate is recomputed and saved to `tenant.rate` (1 decimal). When no reviews exist, rate defaults to 5.0.
-
-## Search & Filtering
-- Tenants list supports search across `full_name` and `rents__unit__name`.
-- Reviews list supports search across tenant full name and review comment; filter by tenant via `?tenant=ID`.
-
-## Status Field
-- `status` reflects tenant lifecycle derived from rents:
-  - `active`: has a rent that includes today
-  - `completed`: has past rents only (no active or upcoming)
-  - `inactive`: no rents or only upcoming rents
+Errors
+- 404 Not Found
 
 ---
-All rights reserved to the project owner.
+
+### Update review
+`PUT/PATCH /tenants/reviews/{id}/`
+
+Request body (example PATCH)
+```json
+{
+  "comment": "Updated comment",
+  "rate": 4.0
+}
+```
+
+Response (200)
+```json
+{
+  "id": 1,
+  "tenant": 1,
+  "comment": "Updated comment",
+  "rate": 4.0,
+  "date": "2025-10-25"
+}
+```
+
+Errors
+- 400 Validation error (same shape as create)
+- 404 Not Found
+
+---
+
+### Delete review
+`DELETE /tenants/reviews/{id}/`
+
+Response
+- 204 No Content (empty body)
+
+Errors
+- 404 Not Found
+
+---
+
+## Additional frontend notes and edge cases
+- Tenant rate semantics
+  - Tenant.rate defaults to "5.0" when there are no reviews.
+  - It’s recalculated and rounded to 1 decimal on review create/update/delete; clients cannot set it.
+- Decimal handling
+  - DRF returns decimal fields as strings; expect strings for tenant.rate and rents.total_amount.
+  - Review.rate is returned as a number in the reviews list/detail payloads.
+- Images
+  - cover_image is the first image URL of the unit, or null when no images exist.
+- rent_info selection
+  - The nearest/current rent is chosen by: active today > next upcoming > latest past.
+- status filtering vs. tenant lifecycle status
+  - The status query parameter filters by a derived status from individual rents (active|completed|overdue|pending), not by the tenant.status lifecycle field. The tenant.status field in responses remains the lifecycle value (active|completed|inactive).
+- Common errors
+  - 401 { "detail": "Authentication credentials were not provided." }
+  - 403 { "detail": "You do not have permission to perform this action." }
+  - 404 { "detail": "Not found." }
+
+---
+All rights Back to Bassanthossamxx.

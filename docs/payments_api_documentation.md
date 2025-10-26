@@ -85,8 +85,7 @@ List response wrapper shape:
   "count": 2,
   "next": null,
   "previous": null,
-  "results": [],
-  "totals": {}
+  "results": []
 }
 ```
 
