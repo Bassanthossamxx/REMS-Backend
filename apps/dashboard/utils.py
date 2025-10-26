@@ -1,13 +1,13 @@
 from datetime import timedelta
 
-from django.db.models import Sum, F, Value, DecimalField, ExpressionWrapper
+from django.db.models import DecimalField, ExpressionWrapper, F, Sum, Value
 from django.utils import timezone
 
 from apps.inventory.models import Inventory
 from apps.rents.models import Rent
-from apps.units.models import Unit
 from apps.tenants.models import Tenant
-from config.choices import Status, PaymentStatus
+from apps.units.models import Unit
+from config.choices import PaymentStatus, Status
 
 
 def get_home_metrics(days: int = 30) -> dict:
@@ -31,16 +31,10 @@ def get_home_metrics(days: int = 30) -> dict:
         F("total_amount") * (Value(1) - (F("unit__owner_percentage") / Value(100))),
         output_field=DecimalField(max_digits=14, decimal_places=2),
     )
-    company_revenue_sum = (
-        Rent.objects.filter(payment_status=PaymentStatus.PAID).aggregate(total=Sum(company_share_expr))["total"]
-        or 0
-    )
+    company_revenue_sum = Rent.objects.filter(payment_status=PaymentStatus.PAID).aggregate(total=Sum(company_share_expr))["total"] or 0
 
     # Pending rents sum (overall)
-    pending_sum = (
-        Rent.objects.filter(payment_status=PaymentStatus.PENDING).aggregate(total=Sum("total_amount"))["total"]
-        or 0
-    )
+    pending_sum = Rent.objects.filter(payment_status=PaymentStatus.PENDING).aggregate(total=Sum("total_amount"))["total"] or 0
 
     # New tenants created in the last window only
     new_tenants = Tenant.objects.filter(created_at__gte=since).count()
@@ -82,15 +76,9 @@ def get_rental_metrics() -> dict:
     - pending: sum for pending rents
     - overdue: sum for overdue rents
     """
-    total_collected_sum = (
-        Rent.objects.filter(payment_status=PaymentStatus.PAID).aggregate(total=Sum("total_amount"))["total"] or 0
-    )
-    pending_sum = (
-        Rent.objects.filter(payment_status=PaymentStatus.PENDING).aggregate(total=Sum("total_amount"))["total"] or 0
-    )
-    overdue_sum = (
-        Rent.objects.filter(payment_status=PaymentStatus.OVERDUE).aggregate(total=Sum("total_amount"))["total"] or 0
-    )
+    total_collected_sum = Rent.objects.filter(payment_status=PaymentStatus.PAID).aggregate(total=Sum("total_amount"))["total"] or 0
+    pending_sum = Rent.objects.filter(payment_status=PaymentStatus.PENDING).aggregate(total=Sum("total_amount"))["total"] or 0
+    overdue_sum = Rent.objects.filter(payment_status=PaymentStatus.OVERDUE).aggregate(total=Sum("total_amount"))["total"] or 0
 
     return {
         "total_collected": float(total_collected_sum),

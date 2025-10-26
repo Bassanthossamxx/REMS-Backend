@@ -1,7 +1,8 @@
-from rest_framework.views import APIView
 from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
-from .utils import get_home_metrics, get_stock_metrics, get_rental_metrics
+from rest_framework.views import APIView
+
+from .utils import get_home_metrics, get_rental_metrics, get_stock_metrics
 
 
 class HomeMetricsView(APIView):
