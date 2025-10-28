@@ -1,7 +1,6 @@
 from datetime import date
 from decimal import Decimal
 
-from cloudinary.models import CloudinaryField
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -96,7 +95,7 @@ class Unit(models.Model):
 
 class UnitImage(models.Model):
     unit = models.ForeignKey(Unit, related_name="images", on_delete=models.CASCADE)
-    image = CloudinaryField("image", help_text="Cloudinary image field")
+    image = models.ImageField(upload_to="units/", help_text="Unit image")
 
     def __str__(self):
         return f"Image for {self.unit.name}"

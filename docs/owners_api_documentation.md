@@ -150,7 +150,7 @@ Response 200
           "city_name": "Cairo",
           "district_name": "Nasr City",
           "location_url": "https://maps.example.com/?q=...",
-          "cover_photo": "https://res.cloudinary.com/.../image/upload/v.../unit_a11.jpg"
+          "cover_photo": "https://example.com/media/units/unit_a11.jpg"
         }
       ]
     }
@@ -311,7 +311,7 @@ Errors
 - Decimals are returned as strings in responses; send as strings or numbers in requests.
 - `units` in list/detail is included for convenience and may be a large payload for owners with many units.
 - `tenant_name` in `units` selects the active rent (today) if available, otherwise the latest rent.
-- `cover_photo` is the first unit image URL if present; otherwise null.
+- `cover_photo` is the first unit image URL if present; otherwise null. Image URLs are produced from Django ImageField and served via MEDIA_URL (e.g., `/media/units/<filename>.jpg`) or your configured storage/CDN (e.g., ImageKit).
 - Multiple `null` emails are permitted at the DB level even with a unique email column.
 
 ---

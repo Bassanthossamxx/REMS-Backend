@@ -99,7 +99,7 @@ Response (200)
         "tenant_email": "john.doe@example.com",
         "tenant_phone": "1234567890",
         "duration": "12 months",
-        "cover_image": "https://example.com/unit-a.jpg"
+        "cover_image": "https://example.com/media/units/unit-a.jpg"
       }
     }
   ]
@@ -147,13 +147,13 @@ Response (200)
     "tenant_email": "john.doe@example.com",
     "tenant_phone": "1234567890",
     "duration": "12 months",
-    "cover_image": "https://example.com/unit-a.jpg"
+    "cover_image": "https://example.com/media/units/unit-a.jpg"
   },
   "rents": [
     {
       "id": 10,
       "unit_name": "Unit A",
-      "cover_image": "https://example.com/unit-a.jpg",
+      "cover_image": "https://example.com/media/units/unit-a.jpg",
       "rent_start": "2025-01-01",
       "rent_end": "2025-12-31",
       "total_amount": "12000.00",
@@ -408,6 +408,7 @@ Errors
   - Review.rate is returned as a number in the reviews list/detail payloads.
 - Images
   - cover_image is the first image URL of the unit, or null when no images exist.
+  - Image URLs are produced from Django ImageField and served via MEDIA_URL (e.g., `/media/units/<filename>.jpg`) or your configured storage/CDN (e.g., ImageKit). Clients should treat them as opaque URLs.
 - rent_info selection
   - The nearest/current rent is chosen by: active today > next upcoming > latest past.
 - status filtering vs. tenant lifecycle status

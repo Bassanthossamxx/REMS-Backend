@@ -38,7 +38,14 @@ class UnitListSerializer(serializers.ModelSerializer):
     def get_cover_image(self, obj: Unit):
         # Default to the first image as the cover image
         first_image = obj.images.first()
-        return first_image.image.url if first_image else None
+        if not first_image or not getattr(first_image, "image", None):
+            return None
+        try:
+            url = first_image.image.url
+        except Exception:
+            return None
+        request = self.context.get("request") if hasattr(self, "context") else None
+        return request.build_absolute_uri(url) if request else url
 
 
 class UnitSerializer(serializers.ModelSerializer):
@@ -82,8 +89,18 @@ class UnitSerializer(serializers.ModelSerializer):
             "bathrooms": instance.bathrooms,
             "area": instance.area,
         }
-        # Include related images
-        representation["images"] = [image.image.url for image in instance.images.all()]
+        # Include related images with absolute URLs when possible
+        request = self.context.get("request") if hasattr(self, "context") else None
+        image_urls = []
+        for image in instance.images.all():
+            try:
+                url = image.image.url
+            except Exception:
+                url = None
+            if not url:
+                continue
+            image_urls.append(request.build_absolute_uri(url) if request else url)
+        representation["images"] = image_urls
 
         # Add payments summary via utils (occasional payments quick summary)
         try:
@@ -105,7 +122,11 @@ class UnitSerializer(serializers.ModelSerializer):
 
         # New: include rent payment history for this unit
         try:
-            rents_qs = instance.rents.all().only("total_amount", "payment_date", "payment_status", "id").order_by("-payment_date", "-id")
+            rents_qs = (
+                instance.rents.all()
+                .only("total_amount", "payment_date", "payment_status", "id")
+                .order_by("-payment_date", "-id")
+            )
             history = []
             for r in rents_qs:
                 # format amount with 2 decimals; date as ISO string
@@ -139,3 +160,12 @@ class UnitImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = UnitImage
         fields = ["id", "unit", "image"]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # Ensure image is absolute URL
+        request = self.context.get("request") if hasattr(self, "context") else None
+        url = data.get("image")
+        if url and request:
+            data["image"] = request.build_absolute_uri(url)
+        return data

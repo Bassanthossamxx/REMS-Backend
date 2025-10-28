@@ -45,7 +45,7 @@ Retrieve a paginated list of units.
       "status": "available",
       "lease_start": "2025-01-01",
       "lease_end": "2025-12-31",
-      "cover_image": "https://example.com/image.jpg"
+      "cover_image": "https://example.com/media/units/unit-a.jpg"
     }
   ]
 }
@@ -78,8 +78,8 @@ Retrieve details of a specific unit.
   "lease_start": "2025-01-01",
   "lease_end": "2025-12-31",
   "images": [
-    "https://example.com/image1.jpg",
-    "https://example.com/image2.jpg"
+    "https://example.com/media/units/image1.jpg",
+    "https://example.com/media/units/image2.jpg"
   ],
   "details": {
     "type": "apartment",
@@ -189,8 +189,8 @@ On success, the server returns the following response:
   "lease_start": "2025-01-01",
   "lease_end": "2025-12-31",
   "images": [
-    "https://example.com/image1.jpg",
-    "https://example.com/image2.jpg"
+    "https://example.com/media/units/image1.jpg",
+    "https://example.com/media/units/image2.jpg"
   ]
 }
 ```
@@ -292,6 +292,6 @@ Delete a unit.
 
 ## Notes
 - `lease_start` and `lease_end` represent the lease period between the owner and the company.
-- Images are write-only in requests and returned as URLs in responses.
+- Images are uploaded as files and returned as URLs in responses. Images are stored using Django's `ImageField` and served via `MEDIA_URL` (e.g., `/media/units/<filename>.jpg`). When using a remote storage/CDN (e.g., ImageKit), configure Django's DEFAULT_FILE_STORAGE; the response still includes a URL string.
 - Use filters to find available units within a specific date range.
 - The `payments_summary` field provides a summary of occasional payments for the unit.

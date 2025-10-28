@@ -12,10 +12,11 @@ Frontend: https://crmbild.netlify.app/
 - Project Structure
 - Quick Start (Development)
 - Environment Variables
-- Database Setup (Neon or Local PostgreSQL)
+- Database
 - Running the Project
 - API Docs
-- Production Deployment (Checklist)
+- Deploy to PythonAnywhere (Step-by-step)
+- Production Deployment (General)
 - Troubleshooting
 
 ## Features
@@ -30,10 +31,10 @@ Frontend: https://crmbild.netlify.app/
 ## Tech Stack
 - Django 5.2.x
 - Django REST Framework 3.14.x
-- PostgreSQL (Neon recommended or local)
+- SQLite by default (simple/local and PythonAnywhere free tier)
+- Optional PostgreSQL (see notes)
 - JWT auth (djangorestframework-simplejwt)
 - drf-spectacular (OpenAPI 3)
-- Optional media storage via Cloudinary
 
 ## Project Structure
 ```
@@ -51,7 +52,7 @@ CRM-Real-State-Server/
 │  ├─ core/                     # Auth, cities, districts, JWT endpoints
 │  ├─ owners/
 │  ├─ tenants/
-│  ├─ units/                    # Uses CloudinaryField for images
+│  ├─ units/                    # Uses ImageField for media (stored under MEDIA_ROOT)
 │  ├─ rents/
 │  ├─ inventory/
 │  ├─ notifications/
@@ -87,13 +88,13 @@ pip install -r requirements.txt
 
 4) Configure environment variables
 - Copy `.env.example` to `.env`
-- Fill in values for SECRET_KEY, DATABASE_URL, etc.
+- Fill in SECRET_KEY and adjust DEBUG/hosts as needed
 
 ```cmd
 copy .env.example .env
 ```
 
-5) Initialize the database
+5) Initialize the database (SQLite by default)
 
 ```cmd
 python manage.py makemigrations
@@ -112,7 +113,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-- API base: BaseUrl/api/ for all endpoints but dashboard under `baseurl/dashboard/` and auth under `baseurl/auth/`
+- API base: BaseUrl/api/ for app endpoints, dashboard under `BaseUrl/dashboard/`, and auth under `BaseUrl/auth/`
 - Admin: BaseUrl/admin/
 - Swagger: BaseUrl/
 - ReDoc: BaseUrl/api/redoc/
@@ -123,30 +124,21 @@ Use the provided `.env.example` as a reference. Copy to `.env` and adjust.
 Required
 - SECRET_KEY: Strong random string (generate below)
 - DEBUG: True in development; False in production
-- DATABASE_URL: PostgreSQL connection string (Neon or local)
+- ALLOWED_HOSTS: Comma-separated list. For local dev you can leave `*` or `127.0.0.1,localhost`. For PythonAnywhere set to `yourusername.pythonanywhere.com`.
+- CSRF_TRUSTED_ORIGINS: Comma-separated origins, e.g. `https://yourusername.pythonanywhere.com`
 
-Media/Images (required to upload images)
-- CLOUDINARY_URL: cloudinary://<api_key>:<api_secret>@<cloud_name>
-
+Optional
+- DATABASE_URL: If you switch from SQLite to Postgres/MySQL (note: default settings.py uses SQLite and does not parse DATABASE_URL; use only if you modify settings to support it)
+- CLOUDINARY_URL: Only if you later integrate Cloudinary. Current code stores images locally under `MEDIA_ROOT`.
 
 Generate a strong SECRET_KEY
 ```cmd
 python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
 ```
 
-## Database Setup (Neon or Local PostgreSQL)
-Option A: Neon PostgreSQL (recommended for cloud)
-1. Create a project/db at https://neon.tech/
-2. Copy the connection string like:
-   postgresql://username:password@ep-xxx-xxx.region.aws.neon.tech/database_name?sslmode=require
-3. Put this into `DATABASE_URL` in `.env`.
-
-Option B: Local PostgreSQL
-Use a local DB connection string, e.g.:
-```
-postgresql://postgres:your_password@localhost:5432/crm_real_state
-```
-Make sure the database exists and your user/password are correct.
+## Database
+- Default is SQLite (file `db.sqlite3` in the project root). This is supported on PythonAnywhere free tier and for local development.
+- If you want PostgreSQL, you can adapt `config/settings.py` to use `dj-database-url` or Django `DATABASES` with your credentials. This project ships preconfigured for SQLite to keep deployment simple.
 
 ## Running the Project
 - Apply migrations: `python manage.py migrate`
@@ -164,48 +156,44 @@ Core data
 
 All business endpoints are under `/api/` (owners, tenants, units, rents, payments, inventory, notifications). See the Swagger UI for full details.
 
-and dashboard under `/dashboard/`
+Dashboard endpoints are under `/dashboard/`.
 
-and auth under `/auth/`
 ## API Docs
 - Swagger UI: http://127.0.0.1:8000/
 - ReDoc: http://127.0.0.1:8000/api/redoc/
 - Postman: https://documenter.getpostman.com/view/37742819/2sB3Wjz3tt
 
-## Production Deployment (Checklist)
-Use this as a high-level guide. Your hosting platform may vary (Render, Railway, Fly.io, Docker, VPS with Nginx + Gunicorn, etc.).
+## Production Deployment (General)
+If deploying elsewhere (Render, Railway, VPS):
 
 Configuration
 - DEBUG=False
-- SECRET_KEY: set to a strong secret
-- ALLOWED_HOSTS: set to your domain(s)
-- DATABASE_URL: production Postgres (Neon or managed Postgres)
-- CLOUDINARY_URL: set if you use image uploads (recommended for production)
-- Set environment variables via your hosting provider’s dashboard
+- SECRET_KEY: strong secret
+- ALLOWED_HOSTS: your domain(s)
+- Set CSRF_TRUSTED_ORIGINS to your HTTPS origins
 
 Static and Media
-- Run: `python manage.py collectstatic` (serve via your platform/Nginx; this project does not bundle WhiteNoise by default)
-- Media uploads (unit images) use Cloudinary if CLOUDINARY_URL is configured
+- Run: `python manage.py collectstatic`
+- Serve `/static/` and `/media/` via your platform or Nginx
 
 App Server
-- Common pattern: Nginx (reverse proxy) -> Gunicorn (WSGI) -> Django
-- Example process command (on Linux):
-  gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3
+- Example: `gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3`
 
 Security
-- Restrict CORS for production; do not leave CORS_ALLOW_ALL_ORIGINS=True in production
-- Consider setting Django security headers (SECURE_SSL_REDIRECT, SESSION_COOKIE_SECURE, CSRF_COOKIE_SECURE) at the platform level or in settings if needed
+- Restrict CORS in production (this project allows all origins by default)
+- Consider enabling `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`
 
 Migrations and Admin
 - On each deploy: `python manage.py migrate`
 - Create at least one admin user
 
-Health/Smoke test
-- Check `/` (Swagger), `/admin/`, and a simple `/api/cities/` request after deploy
-
 ## Troubleshooting
-- Database connection errors: verify `DATABASE_URL` and that the DB allows connections (Neon often requires sslmode=require)
-- ImportError: cloudinary: install the Cloudinary package if using image uploads
-  - `pip install cloudinary`
+- 403 CSRF on PythonAnywhere: Ensure CSRF_TRUSTED_ORIGINS includes `https://<yourusername>.pythonanywhere.com` and your frontend origin if any.
+- 400/500 host header errors: Set ALLOWED_HOSTS correctly.
+- Static files 404 on PythonAnywhere: Verify `/static/` mapping and that `collectstatic` populated `staticfiles/`.
+- Media files 404: Add `/media/` mapping and ensure uploaded files are under the `media/` directory.
+- Virtualenv issues (500 errors): Confirm the Web tab points to the correct virtualenv and that `pip install -r requirements.txt` completed without errors.
+- Requirements encoding error: If `pip` complains about `requirements.txt` encoding, re-save it as UTF-8 on your machine and re-upload, or install packages individually.
+
 ---
 All rights reserved © @bassanthossamxx
