@@ -32,7 +32,6 @@ Frontend: https://crmbild.netlify.app/
 - Django 5.2.x
 - Django REST Framework 3.14.x
 - SQLite by default (simple/local and PythonAnywhere free tier)
-- Optional PostgreSQL (see notes)
 - JWT auth (djangorestframework-simplejwt)
 - drf-spectacular (OpenAPI 3)
 
@@ -124,12 +123,10 @@ Use the provided `.env.example` as a reference. Copy to `.env` and adjust.
 Required
 - SECRET_KEY: Strong random string (generate below)
 - DEBUG: True in development; False in production
-- ALLOWED_HOSTS: Comma-separated list. For local dev you can leave `*` or `127.0.0.1,localhost`. For PythonAnywhere set to `yourusername.pythonanywhere.com`.
-- CSRF_TRUSTED_ORIGINS: Comma-separated origins, e.g. `https://yourusername.pythonanywhere.com`
+- ALLOWED_HOSTS: Comma-separated list. For local dev you can leave `*` or `127.0.0.1,localhost`.
 
 Optional
-- DATABASE_URL: If you switch from SQLite to Postgres/MySQL (note: default settings.py uses SQLite and does not parse DATABASE_URL; use only if you modify settings to support it)
-- CLOUDINARY_URL: Only if you later integrate Cloudinary. Current code stores images locally under `MEDIA_ROOT`.
+- CSRF_TRUSTED_ORIGINS: Comma-separated origins, e.g. `https://yourusername.pythonanywhere.com`
 
 Generate a strong SECRET_KEY
 ```cmd
@@ -137,8 +134,13 @@ python -c "from django.core.management.utils import get_random_secret_key as g; 
 ```
 
 ## Database
-- Default is SQLite (file `db.sqlite3` in the project root). This is supported on PythonAnywhere free tier and for local development.
-- If you want PostgreSQL, you can adapt `config/settings.py` to use `dj-database-url` or Django `DATABASES` with your credentials. This project ships preconfigured for SQLite to keep deployment simple.
+- SQLite is used by default (file `db.sqlite3` in the project root). This is supported on PythonAnywhere free tier and for local development.
+- No PostgreSQL settings are shipped by default. If you need another database, update `config/settings.py` accordingly.
+
+## Media and Static Files
+- Media files (uploaded images) are stored locally under `MEDIA_ROOT` and served from `/media/` in development.
+- Static files are collected to `STATIC_ROOT` and served from `/static/`.
+- In production, ensure your platform serves both `/media/` and `/static/` URLs.
 
 ## Running the Project
 - Apply migrations: `python manage.py migrate`
@@ -164,7 +166,6 @@ Dashboard endpoints are under `/dashboard/`.
 - Postman: https://documenter.getpostman.com/view/37742819/2sB3Wjz3tt
 
 ## Production Deployment (General)
-If deploying elsewhere (Render, Railway, VPS):
 
 Configuration
 - DEBUG=False
