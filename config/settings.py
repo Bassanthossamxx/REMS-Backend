@@ -69,7 +69,10 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Optional: set CSRF trusted origins via env (e.g., https://yourusername.pythonanywhere.com)
 _csrf_env = os.getenv("CSRF_TRUSTED_ORIGINS", "").strip()
-CSRF_TRUSTED_ORIGINS = _csrf_env.split(",") if _csrf_env else []
+if _csrf_env == "*":
+    CSRF_TRUSTED_ORIGINS = []
+else:
+    CSRF_TRUSTED_ORIGINS = _csrf_env.split(",") if _csrf_env else []
 
 
 MIDDLEWARE = [
