@@ -194,8 +194,8 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 # Ignore Django migration files but keep package initializer
-**/migrations/*
-!**/migrations/__init__.py
+# **/migrations/*
+# !**/migrations/__init__.py
 .cursorignore
 .cursorindexingignore
 
